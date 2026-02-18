@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MICE & Event Planning Exam</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .option-label:hover { background-color: #f3f4f6; }
+        input[type="radio"]:checked + .option-content { border-color: #2563eb; background-color: #eff6ff; }
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen pb-12">
+
+    <!-- Header -->
+    <header class="bg-blue-700 text-white shadow-lg sticky top-0 z-10 no-print">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold">MICE & Event Planning Exam</h1>
+                <p class="text-sm opacity-80">TH2405 - Professional Examination</p>
+            </div>
+            <div id="timer" class="text-lg font-mono bg-blue-800 px-4 py-2 rounded-lg border border-blue-400">
+                00:00:00
+            </div>
+        </div>
+        <div class="h-1 bg-gray-300 w-full">
+            <div id="progress-bar" class="h-full bg-yellow-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 mt-8">
+        <!-- Student Info -->
+        <div id="setup-screen" class="bg-white rounded-xl shadow-md p-8 text-center">
+            <h2 class="text-2xl font-bold mb-4">Welcome to the Exam</h2>
+            <p class="text-gray-600 mb-6">Please enter your details to start the 35-item multiple-choice test.</p>
+            <div class="max-w-sm mx-auto space-y-4">
+                <input type="text" id="student-name" placeholder="Full Name" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                <button onclick="startExam()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition">Start Exam</button>
+            </div>
+        </div>
+
+        <!-- Exam Questions Container -->
+        <form id="exam-form" class="hidden space-y-6">
+            <div id="questions-container" class="space-y-8">
+                <!-- Questions will be injected here -->
+            </div>
+
+            <div class="pt-8 border-t flex justify-center no-print">
+                <button type="button" onclick="showSubmitModal()" class="bg-green-600 hover:bg-green-700 text-white px-12 py-4 rounded-xl font-bold text-lg shadow-lg transition">
+                    Submit Final Answers
+                </button>
+            </div>
+        </form>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="hidden bg-white rounded-xl shadow-lg p-8">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-gray-800">Exam Result</h2>
+                <p id="result-name" class="text-lg text-gray-600"></p>
+                <div class="mt-4 inline-block p-6 rounded-full border-8 border-blue-100">
+                    <span id="score-display" class="text-5xl font-black text-blue-600">0/35</span>
+                </div>
+                <p id="grade-message" class="mt-4 font-semibold text-xl"></p>
+            </div>
+            <div id="review-container" class="space-y-4">
+                <h3 class="text-xl font-bold border-b pb-2">Review Your Answers</h3>
+                <!-- Review details will be injected here -->
+            </div>
+            <button onclick="window.print()" class="mt-8 no-print w-full bg-gray-800 text-white py-3 rounded-lg font-bold">Print Results</button>
+        </div>
+    </main>
+
+    <!-- Modal -->
+    <div id="modal-overlay" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl p-8 max-w-sm w-full text-center">
+            <h3 class="text-xl font-bold mb-4">Submit Exam?</h3>
+            <p class="text-gray-600 mb-6" id="unanswered-text"></p>
+            <div class="flex gap-4">
+                <button onclick="closeModal()" class="flex-1 px-4 py-2 border rounded-lg hover:bg-gray-50">Cancel</button>
+                <button onclick="processSubmission()" class="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-bold">Yes, Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "What does the acronym MICE stand for in the tourism industry?", a: ["Marketing, Incentives, Conventions, and Entertainment", "Meetings, Incentives, Conferences, and Exhibitions", "Management, Interests, Communities, and Events", "Meetings, Innovation, Conferences, and Ethics"], c: 1 },
+            { q: "Which component of MICE refers to travel rewards offered to employees for achieving specific business targets?", a: ["Meetings", "Exhibitions", "Incentives", "Conferences"], c: 2 },
+            { q: "What is the primary purpose of a Conference compared to a standard meeting?", a: ["To reward employees with leisure travel", "To display and sell new products to the public", "To share new insights, find solutions, and develop a network among large groups", "To conduct small-scale internal business discussions"], c: 2 },
+            { q: "Which type of event is specifically designed to promote products/services to the public and typically draws thousands of visitors?", a: ["Seminar", "Exhibition", "Workshop", "Incentive trip"], c: 1 },
+            { q: "How are 'Internal Meetings' defined in the handouts?", a: ["Members of an organization meeting with their clients", "Members of companies, associations, or organizations meeting amongst themselves", "Meetings held exclusively for external suppliers and dealers", "Public gatherings held in convention centers"], c: 1 },
+            { q: "Which category of event includes personal celebrations like weddings, birthdays, and anniversaries?", a: ["Corporate Events", "Cultural Events", "Social Events", "Scholastic Events"], c: 2 },
+            { q: "Festivals like the Ati-Atihan and Panagbenga are classified under which event category?", a: ["Sports Events", "Fundraising Events", "Cultural and Festival Events", "Merchandising Events"], c: 2 },
+            { q: "What is the main goal of Scholastic Events such as seminars and symposiums?", a: ["To generate immediate retail profit", "To educate, inform, and exchange ideas among experts and an audience", "To provide spiritual reconnection and worship", "To support a charitable cause after a natural calamity"], c: 1 },
+            { q: "Which event size category refers to events with strong public interest that attract visitors from outside the local region?", a: ["Local Events", "Major Events", "Internal Events", "Minor Events"], c: 1 },
+            { q: "A Symposium is defined as a formal meeting where:", a: ["A single expert delivers a long speech without interruption", "Attendees participate in hands-on practical training", "Several experts deliver short, interrelated topics", "Participants focus only on recreational activities"], c: 2 },
+            { q: "Strategic planning is defined as a systematic process by which:", a: ["A budget is automatically approved by the board", "A desired future is envisioned and progressed through steps", "Marketing materials are distributed to the general public", "A venue is booked at the lowest possible price"], c: 1 },
+            { q: "Which preliminary stage involves refining an event concept and identifying target markets?", a: ["Conducting a Feasibility Analysis", "Developing the Event Concept", "Deciding to Proceed or Cease", "Forming the Organizational Structure"], c: 1 },
+            { q: "What is the primary purpose of a Feasibility Analysis?", a: ["To create the final event invitation and flyers", "To assess if the event can succeed based on budget, venue, and skills", "To hire the entertainment and performers for the night", "To write the personal biography of the event head"], c: 1 },
+            { q: "In an event's organizational structure, who has the final say on all critical matters?", a: ["Secretariat", "Committee Head", "Event Head", "Creative Lead"], c: 2 },
+            { q: "Which committee is responsible for preparing letters, proposals, and attendee kits?", a: ["Logistics", "Finance", "Secretariat", "Program"], c: 2 },
+            { q: "The Logistics Committee (also known as PATS) is primarily responsible for:", a: ["Planning the event menu and catering services", "Venue requirements, equipment, and physical setup", "Managing the event's social media and advertisements", "Auditing the treasurer’s financial records"], c: 1 },
+            { q: "Which committee handles the 'D-day' operations, including stage management and A/V playbacks?", a: ["General Services", "Marketing", "Program", "Personnel"], c: 2 },
+            { q: "Who is responsible for reviewing financial records and working with the treasurer for liquidation?", a: ["Auditor", "Creative Lead", "Secretariat", "Marshal"], c: 0 },
+            { q: "Which committee acts as ushers and handles the needs of VIPs and keynote speakers?", a: ["Physical Arrangement", "Personnel", "Exhibits and Workshops", "Finance"], c: 1 },
+            { q: "A Vision Statement is best described as:", a: ["A description of the current daily tasks of the staff", "An outline of what the organization strives to be in an idealized future", "A list of specific budget items for the current month", "A summary of the event's past failures and lessons"], c: 1 },
+            { q: "In the SMART acronym for objectives, what does the 'R' stand for?", a: ["Reliable", "Radical", "Realistic", "Remarkable"], c: 2 },
+            { q: "Unlike broad goals, 'Objectives' are specifically used to:", a: ["Define the history of the company founders", "Quantify progress through measurable targets", "Identify external threats like tax changes", "Design the event logo and branding"], c: 1 },
+            { q: "A SWOT Analysis is used to evaluate:", a: ["Only the external weather conditions on the day of the event", "Internal strengths/weaknesses and external opportunities/threats", "The seating arrangement and floor plan of the venue", "The quality of the food and beverage served"], c: 1 },
+            { q: "Which of the following is an example of an 'External Factor' in a situational analysis?", a: ["The skill level and experience of your current staff", "Changes in government legislation or labor laws", "The amount of money in your current bank account", "The organization's existing technology and software"], c: 1 },
+            { q: "In SWOT analysis, 'Opportunities' refer to:", a: ["Internal areas where the team excels beyond competitors", "External factors that the event could exploit to its advantage", "Internal limitations that hinder the success of the event", "External factors that could cause trouble for the event organizers"], c: 1 },
+            { q: "Stakeholders are defined as:", a: ["Only the people who pay for the event tickets", "People or organizations with an interest in or affected by the event", "The vendors who provide the food and catering only", "The government officials who regulate the city's traffic"], c: 1 },
+            { q: "Which stakeholder group is considered the 'face' of the event and must share the vision?", a: ["Sponsors", "Media", "The Event Team (Co-workers)", "The Host Community"], c: 2 },
+            { q: "According to the 'Five Ws' of conceptualization, 'Why' refers to:", a: ["The physical location of the event", "The target audience and demographic", "The purpose or justification for the event", "The specific date and time of the event"], c: 2 },
+            { q: "An event that combines both physical (in-person) and virtual elements is called:", a: ["Multi-level", "Hybrid", "Synchronous", "Static"], c: 1 },
+            { q: "Which technique is used to develop event concepts by encouraging free-flowing ideas from a group?", a: ["Auditing", "Liquidation", "Brainstorming", "Benchmarking"], c: 2 },
+            { q: "Theming involves coordinating design and promotion around:", a: ["The lowest available budget to save money", "A single look, feel, or message", "The personal style of the Secretariat head", "The specific requirements of the Auditor"], c: 1 },
+            { q: "Which stakeholder group typically uses an event to increase brand awareness and drive sales?", a: ["Attendees", "Sponsors", "Host Community", "General Services Committee"], c: 1 },
+            { q: "The 'Host Community' refers to:", a: ["The group of people who work in the Secretariat", "The geographical area or interest group where the event draws participants", "The company that owns the event rights", "The hotel where the organizers stay during the event"], c: 1 },
+            { q: "What does 'D-day' signify in event management?", a: ["The day the budget is submitted to the finance department", "The day the event is officially cancelled", "The actual day of event execution", "The day the feasibility study starts"], c: 2 },
+            { q: "Control systems in event planning are used to:", a: ["Prevent the Event Head from making any final decisions", "Ensure actions conform to plans and allow for adjustments", "Choose the color of the invitations and decorations", "Replace the need for a Vision or Mission Statement"], c: 1 }
+        ];
+
+        let timerInterval;
+        let seconds = 0;
+
+        function startExam() {
+            const name = document.getElementById('student-name').value;
+            if (!name) return alert('Please enter your name');
+            
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('exam-form').classList.remove('hidden');
+            renderQuestions();
+            startTimer();
+            updateProgress();
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            questions.forEach((item, index) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = "bg-white p-6 rounded-xl shadow-sm border border-gray-200";
+                qDiv.innerHTML = `
+                    <p class="font-bold text-lg mb-4 text-gray-800">${index + 1}. ${item.q}</p>
+                    <div class="space-y-2">
+                        ${item.a.map((opt, i) => `
+                            <label class="option-label block cursor-pointer border rounded-lg transition-all">
+                                <input type="radio" name="q${index}" value="${i}" class="hidden" onchange="updateProgress()">
+                                <div class="option-content p-4 flex items-center gap-3">
+                                    <span class="w-6 h-6 border-2 border-gray-300 rounded-full flex items-center justify-center text-xs font-bold text-gray-500">
+                                        ${String.fromCharCode(65 + i)}
+                                    </span>
+                                    <span class="text-gray-700">${opt}</span>
+                                </div>
+                            </label>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(qDiv);
+            });
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                seconds++;
+                const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+                const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+                const secs = String(seconds % 60).padStart(2, '0');
+                document.getElementById('timer').innerText = `${hrs}:${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function updateProgress() {
+            const formData = new FormData(document.getElementById('exam-form'));
+            const answered = Array.from(formData.keys()).length;
+            const percentage = (answered / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = percentage + "%";
+        }
+
+        function showSubmitModal() {
+            const formData = new FormData(document.getElementById('exam-form'));
+            const answered = Array.from(formData.keys()).length;
+            const remaining = questions.length - answered;
+            
+            document.getElementById('unanswered-text').innerText = 
+                remaining > 0 ? `You have ${remaining} unanswered questions.` : "All questions answered.";
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+        }
+
+        function processSubmission() {
+            clearInterval(timerInterval);
+            closeModal();
+            document.getElementById('exam-form').classList.add('hidden');
+            document.getElementById('results-screen').classList.remove('hidden');
+            
+            const formData = new FormData(document.getElementById('exam-form'));
+            let score = 0;
+            const reviewContainer = document.getElementById('review-container');
+            
+            questions.forEach((item, index) => {
+                const userChoice = formData.get(`q${index}`);
+                const isCorrect = userChoice == item.c;
+                if (isCorrect) score++;
+
+                const reviewItem = document.createElement('div');
+                reviewItem.className = `p-4 border-l-4 rounded bg-gray-50 ${isCorrect ? 'border-green-500' : 'border-red-500'}`;
+                reviewItem.innerHTML = `
+                    <p class="font-bold text-sm text-gray-600">Q${index+1}: ${item.q}</p>
+                    <p class="text-sm">
+                        Your answer: <span class="${isCorrect ? 'text-green-600 font-bold' : 'text-red-600'}">${userChoice !== null ? item.a[userChoice] : 'Unanswered'}</span>
+                        ${!isCorrect ? `<br><span class="text-green-600">Correct answer: <strong>${item.a[item.c]}</strong></span>` : ''}
+                    </p>
+                `;
+                reviewContainer.appendChild(reviewItem);
+            });
+
+            document.getElementById('score-display').innerText = `${score}/35`;
+            document.getElementById('result-name').innerText = document.getElementById('student-name').value;
+            
+            const passRate = (score / 35) * 100;
+            const msg = document.getElementById('grade-message');
+            if (passRate >= 75) {
+                msg.innerText = "Congratulations! You Passed.";
+                msg.className = "mt-4 font-semibold text-xl text-green-600";
+            } else {
+                msg.innerText = "Better luck next time.";
+                msg.className = "mt-4 font-semibold text-xl text-red-600";
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
